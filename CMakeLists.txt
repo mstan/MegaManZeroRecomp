@@ -28,14 +28,8 @@ endif()
 
 add_subdirectory("${GBARECOMP_ROOT}" gbarecomp_build EXCLUDE_FROM_ALL)
 
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/generated/recompiled.cpp")
-    message(FATAL_ERROR
-        "Stale monolithic generated/recompiled.cpp found. "
-        "Run tools/regen.ps1 with the current gbarecomp before building.")
-endif()
-file(GLOB GAME_GENERATED_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/generated/*.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/generated/*.cpp")
+gbarecomp_collect_generated_sources(GAME_GENERATED_SOURCES
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/generated")
 
 add_executable(MegaManZeroRecomp
     src/main.cpp
@@ -68,13 +62,7 @@ target_include_directories(MegaManZeroRecomp PRIVATE
     "${GBARECOMP_ROOT}/src/runtime"
     "${GBARECOMP_ROOT}/src/debug")
 
-target_link_libraries(MegaManZeroRecomp PRIVATE
-    "-Wl,--start-group"
-    gbarecomp_runtime
-    gbarecomp_debug
-    gbarecomp_gba
-    gbarecomp_armv4t
-    "-Wl,--end-group")
+gbarecomp_target_runtime(MegaManZeroRecomp)
 
 add_executable(mmz_wide_hud_rows_tests EXCLUDE_FROM_ALL
     tests/wide_hud_rows_test.cpp "${GBARECOMP_ROOT}/tools/bios_smoke/dispatch_stub.cpp")
@@ -138,8 +126,4 @@ if(EXISTS "${MMZ_PRELOADED_MODS}/packages")
         COMMENT "Preloading the Mega Man Zero mod catalog")
 endif()
 
-if(MSVC)
-    target_link_options(MegaManZeroRecomp PRIVATE /STACK:16777216)
-elseif(MINGW OR WIN32)
-    target_link_options(MegaManZeroRecomp PRIVATE -Wl,--stack,16777216)
-endif()
+gbarecomp_target_link_host_stack(MegaManZeroRecomp PRIVATE 16777216)

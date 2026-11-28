@@ -13,7 +13,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$BuildDir = 'build-release',
     # Empty => the in-repo gbarecomp submodule (resolved in the body, where
-    # $PSScriptRoot is reliably populated — it can be empty in a param
+    # $PSScriptRoot is reliably populated â€” it can be empty in a param
     # default under some invocation shells, e.g. powershell -File).
     [string]$GbarecompRoot = '',
     [string]$RecompUiRoot = '',
@@ -119,9 +119,6 @@ New-Item -ItemType Directory -Force -Path $fontNoticeStage | Out-Null
 foreach ($notice in $fontNotices) {
     Copy-Item -LiteralPath (Join-Path $root "tools/release-licenses/$notice") -Destination $fontNoticeStage
 }
-& (Get-Command python.exe).Source (Join-Path $root 'tools\collect_licenses.py') `
-    $engine $ui (Join-Path $stage 'licenses') --mingw (Split-Path $mingwBin)
-if ($LASTEXITCODE -ne 0) { throw 'Dependency notice staging failed.' }
 foreach ($dll in $dlls) {
     $source = Join-Path $mingwBin $dll
     if (-not (Test-Path -LiteralPath $source)) { throw "Runtime DLL is missing: $source" }
@@ -150,6 +147,9 @@ Copy-Item -LiteralPath $mods -Destination $stage -Recurse
 & (Join-Path $engine 'tools\fetch_tcc.ps1') `
     -Toolchain (Join-Path $stage 'overlay_toolchain') -EngineRoot $engine -CacheDir (Join-Path $build 'release-toolchain-cache')
 if ($LASTEXITCODE -ne 0) { throw "Overlay toolchain staging failed ($LASTEXITCODE)." }
+& (Get-Command python.exe).Source (Join-Path $root 'tools\collect_licenses.py') `
+    $engine $ui (Join-Path $stage 'licenses') --mingw (Split-Path $mingwBin) --build-dir $build
+if ($LASTEXITCODE -ne 0) { throw 'Dependency notice staging failed.' }
 
 @"
 # Mega Man Zero - GBA static recompilation (Windows x64)

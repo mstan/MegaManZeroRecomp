@@ -1,0 +1,15 @@
+{
+  "name": "Mega Man Zero",
+  "target": "MegaManZeroRecomp",
+  "repository": "mstan/MegaManZeroRecomp",
+  "version": "0.0.14",
+  "default_variant": "usa",
+  "variants": {
+    "usa": {
+      "rom_sha1": "193b14120119162518a73c70876f0b8bffdbd96e",
+      "config": "game.toml"
+    }
+  },
+  "artwork": "recomp/launcher/boxart.tga",
+  "launcher": "recomp/launcher"
+}

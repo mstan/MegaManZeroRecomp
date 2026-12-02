@@ -1,5 +1,5 @@
-# generated/
+# Generated code
 
-This directory is produced by `tools/regen.ps1` from the user's verified ROM.
-Never hand-edit generated code. Fix `gbarecomp`, `game.toml`, or discovery and
-regenerate. Generated files are local copyrighted derivatives and are ignored.
+The engine build entry generates translated game code under the selected build
+directory. Generated translation units and BIOS output are never committed.
+Change title metadata or the shared recompiler, then rebuild through the engine.

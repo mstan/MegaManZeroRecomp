@@ -168,19 +168,12 @@ temporarily leave the extended presentation caches out of sync. A normal room
 reload (including dying and choosing Retry) rebuilds them correctly. SRAM saves
 and faithful 240x160 presentation are unaffected.
 
-## Static coverage and fallback
+## Native execution
 
-The normal player build is static-first. A reviewed generated function runs
-natively. If indirect control flow reaches an address absent from that corpus,
-the runtime executes only that gap in its ARM/Thumb interpreter and emits a
-dispatch miss. Self-healing can compile the observed target to native code and
-persist it in `recomp_cache/`; the reviewed proposal can then be folded back
-into `game.toml` and regenerated for a later release.
-
-Strict verification is deliberately different. With
-`GBARECOMP_STRICT_STATIC=1`, caches, self-healing, and interpreter bridging are
-disabled, so the first missing PC aborts. A passing strict run is therefore a
-path-specific static-coverage proof, not a whole-game claim.
+Current source uses the shared engine's native default. The named `qa-stop`
+build makes a missing execution target stop visibly; LLE is a separate named
+build. The bring-up results below describe earlier route-specific checks and
+do not establish whole-game coverage for every later build.
 
 ## Verified bring-up evidence
 
@@ -222,86 +215,38 @@ code relocation.
 
 ## Building from source
 
-Prerequisites on Windows: CMake, Ninja, and MSYS2's mingw64 GCC/G++ and SDL2.
-Clone this repository next to `gbarecomp`:
+Initialize the pinned engine, front end and their nested dependencies:
 
-```powershell
-git clone https://github.com/mstan/gbarecomp.git
-git clone https://github.com/mstan/MegaManZeroRecomp.git
+```sh
+git clone --recurse-submodules https://github.com/mstan/MegaManZeroRecomp.git
 cd MegaManZeroRecomp
 ```
 
-Place the verified ROM at `roms/megaman_zero_usa.gba`. ROM-derived generated
-translation units are intentionally not committed, so build the engine tool
-and regenerate them locally:
+Use Python 3.11+, CMake, Ninja, a C++20 compiler and SDL2/OpenGL development
+libraries. Windows builds use the MSYS2 MinGW64 toolchain. The engine's shared
+entry point validates the original inputs and pins, then generates guest code
+inside the build tree and builds the title:
 
-```powershell
-cmake -S ..\gbarecomp -B ..\gbarecomp\build -G Ninja `
-  -DCMAKE_C_COMPILER=C:/msys64/mingw64/bin/gcc.exe `
-  -DCMAKE_CXX_COMPILER=C:/msys64/mingw64/bin/g++.exe
-cmake --build ..\gbarecomp\build --target gba_recompile
-
-pwsh tools/regen.ps1
-
-cmake -S . -B build -G Ninja `
-  -DCMAKE_C_COMPILER=C:/msys64/mingw64/bin/gcc.exe `
-  -DCMAKE_CXX_COMPILER=C:/msys64/mingw64/bin/g++.exe
-cmake --build build --target MegaManZeroRecomp --parallel
+```sh
+python gbarecomp/tools/consumer_build.py --project-root . --rom <original.gba> --bios <gba_bios.bin> --build-dir build --profile quick --jobs 2
 ```
 
-Run the normal interactive discovery build:
+Supply the supported original ROM listed in `baserom.md` or the title config.
+The original file remains unchanged. The engine selects its native execution
+and rendering paths by default; LLE is a separate named engine build.
 
-```powershell
-pwsh tools/play-discovery.ps1
+To create a distributable from the default branch, use the shared release
+build and packager:
+
+```sh
+python gbarecomp/tools/consumer_build.py --project-root . --rom <original.gba> --bios <gba_bios.bin> --build-dir build-release --profile release --package --jobs 2
 ```
 
-It uses real BIOS/LLE boot, persistent SRAM, static-native dispatch first, and
-an interpreter bridge only for uncovered targets. Each session records logs,
-coverage JSON, reviewed-proposal fragments, input, ROM/build hashes, and exact
-initial/final SRAM snapshots under `build/discovery_sessions/`. Nothing is
-automatically merged into `game.toml`.
+Packaging checks the release profile and stages the shared runtime, front end,
+licenses and title-owned data described by `release.json`. Original inputs,
+ROM-derived source, saves, caches and local paths stay out of the package.
 
-After reviewing a session, replay it with strict fallback disabled:
 
-```powershell
-pwsh tools/verify-strict.ps1 -Frames <final_ppu_frame> `
-  -InputProfile user-replay `
-  -InputTrace .\build\discovery_sessions\<session>\keyinput.csv `
-  -InitialSave .\build\discovery_sessions\<session>\initial.sav
-```
-
-Savestate loads are not encoded in input traces, so avoid them in a coverage
-session that must be replayed deterministically.
-
-The deterministic verification campaigns are:
-
-```powershell
-pwsh tools/verify-strict.ps1
-pwsh tools/verify-strict.ps1 -Frames 30000 -InputProfile campaign
-pwsh tools/verify-strict.ps1 -Frames 60000 -InputProfile campaign-combat
-pwsh tools/verify-strict.ps1 -Frames 60000 -InputProfile campaign-traverse
-pwsh tools/verify-strict.ps1 -Frames 30000 -InputProfile campaign-safe
-pwsh tools/verify-strict.ps1 -Frames 30000 -InputProfile campaign-clear
-python tools/compare_nba_lockstep.py --profile campaign-clear `
-  --checkpoints 14000,14500,16000,18000,20000 --image-only
-```
-
-Generated guest code is deterministically split into 16 stable shards.
-Unchanged regeneration leaves shards untouched, and a local metadata addition
-rebuilds only its address-hashed shard.
-
-## Release packaging
-
-With the generated corpus present, produce the same ROM/BIOS-free Windows zip
-used by GitHub Releases:
-
-```powershell
-powershell -File tools\make_release.ps1 -Version 0.0.2
-```
-
-The archive contains the stripped executable, four runtime DLLs, a local
-overlay toolchain for native self-healing, and a player README. It does not
-contain the ROM, BIOS, save data, symbols, config, or generated source.
 
 ## License
 

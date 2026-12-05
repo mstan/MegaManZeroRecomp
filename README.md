@@ -42,9 +42,9 @@ image is included in this repository or its releases.
 
 ## ROM identity
 
-| Target | Game | Region/revision | SHA-1 | Debug port |
-|---|---|---|---|---|
-| `MegaManZeroRecomp` | Mega Man Zero | USA, revision 0 | `193b14120119162518a73c70876f0b8bffdbd96e` | 19862 |
+| Target | Game | Region/revision | SHA-1 |
+|---|---|---|---|
+| `MegaManZeroRecomp` | Mega Man Zero | USA, revision 0 | `193b14120119162518a73c70876f0b8bffdbd96e` |
 
 The runtime hash-gates the ROM before execution.
 
@@ -73,7 +73,7 @@ or launch with `MegaManZeroRecomp.exe --no-bios-skip-intro`.
 ## Mods
 
 The launcher's **Mods** page lists game-owned enhancements. Mega Man Zero ships
-one, disabled by default:
+one, enabled by default:
 
 - **Adaptive Widescreen** (Display) — expand supported stage scenes from
   240x160 up to 480x160, following the live window or fullscreen aspect ratio.
@@ -88,10 +88,10 @@ User-installed `.gbamod` archives join the same catalog.
 | GBA input | Keyboard |
 |---|---|
 | D-Pad | Arrow keys |
-| A | Z |
-| B | X |
-| L | A |
-| R | S |
+| A | X |
+| B | Z |
+| L | C |
+| R | V |
 | Start | Enter |
 | Select | Right Shift |
 | Fast-forward | Hold Tab |
@@ -100,9 +100,10 @@ Save states use **Shift+F1–F9** to save and **F1–F9** to load.
 
 ## Experimental extended view
 
-The faithful default remains 240x160. Widescreen is deliberately opt-in and
-supports two elective policies: a fixed logical width, or an adaptive width
-that follows the live window aspect ratio.
+The **Adaptive Widescreen** mod is enabled by default; disable it on the
+**Mods** page for the faithful 240x160 view. Widescreen supports two
+policies: a fixed logical width, or an adaptive width that follows the live
+window aspect ratio.
 
 For a fixed width, create a `game.toml` beside the executable:
 
